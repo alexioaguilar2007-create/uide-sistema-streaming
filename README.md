@@ -2,7 +2,7 @@
 
 Proyecto académico de Programación Orientada a Objetos — UIDE.
 
-**Autor:** Alexis Aguilar
+**Autores:** Alexis Aguilar y Anna Paula Mena
 **Estado:** planificación y primer avance de código; aplicación completa pendiente.
 
 ## Objetivo
