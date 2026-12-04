@@ -1,6 +1,6 @@
 # StreamUIDE: sistema de gestión de contenido audiovisual
 
-Proyecto académico de Programación Orientada a Objetos de la UIDE. **Estudiante:** Alexis Aguilar.
+Proyecto académico de Programación Orientada a Objetos de la UIDE. **Integrantes:** Alexis Aguilar y Anna Paula Mena.
 
 StreamUIDE es una aplicación de consola en Go que administra títulos, usuarios y favoritos mediante datos ficticios. Este avance implementa las funciones de gestión descritas a continuación; no reproduce ni transmite videos y no procesa pagos ni contraseñas.
 
