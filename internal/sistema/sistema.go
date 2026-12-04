@@ -15,19 +15,6 @@ type Estado struct {
 	Titulos  []Titulo  `json:"titulos"`
 	Usuarios []Usuario `json:"usuarios"`
 }
-type Titulo struct {
-	ID       string `json:"id"`
-	Nombre   string `json:"nombre"`
-	Genero   string `json:"genero"`
-	Anio     int    `json:"anio"`
-	Duracion int    `json:"duracion"`
-	Activo   bool   `json:"activo"`
-}
-type Usuario struct {
-	ID        string   `json:"id"`
-	Nombre    string   `json:"nombre"`
-	Favoritos []string `json:"favoritos"`
-}
 
 // Repositorio permite cambiar la persistencia sin modificar las operaciones.
 type Repositorio interface {
@@ -82,6 +69,9 @@ func Nuevo(r Repositorio) (*Sistema, error) {
 	if err != nil {
 		return nil, err
 	}
+	if err := validarEstado(e); err != nil {
+		return nil, err
+	}
 	return &Sistema{datos: e, repo: r}, nil
 }
 func (s *Sistema) Titulos() []Titulo { return append([]Titulo(nil), s.datos.Titulos...) }
@@ -92,6 +82,9 @@ func (s *Sistema) Usuarios() []Usuario {
 	return copia
 }
 func (s *Sistema) guardar(copia Estado) error {
+	if err := validarEstado(copia); err != nil {
+		return err
+	}
 	if err := s.repo.Guardar(copia); err != nil {
 		return fmt.Errorf("no se guardaron los cambios: %w", err)
 	}
@@ -105,19 +98,19 @@ func (s *Sistema) copia() Estado {
 	return c
 }
 func (s *Sistema) AgregarTitulo(t Titulo) error {
-	t.ID = strings.TrimSpace(t.ID)
-	t.Nombre = strings.TrimSpace(t.Nombre)
-	t.Genero = strings.TrimSpace(t.Genero)
-	if t.ID == "" || t.Nombre == "" || t.Genero == "" || t.Anio < 1888 || t.Anio > 2100 || t.Duracion <= 0 {
+	t.id = strings.TrimSpace(t.id)
+	t.nombre = strings.TrimSpace(t.nombre)
+	t.genero = strings.TrimSpace(t.genero)
+	if t.id == "" || t.nombre == "" || t.genero == "" || t.anio < 1888 || t.anio > 2100 || t.duracion <= 0 {
 		return errors.New("datos del título inválidos")
 	}
 	c := s.copia()
 	for _, v := range c.Titulos {
-		if v.ID == t.ID {
-			return errors.New("el ID de título ya existe")
+		if v.id == t.id {
+			return ErrDuplicado
 		}
 	}
-	t.Activo = true
+	t.activo = true
 	c.Titulos = append(c.Titulos, t)
 	return s.guardar(c)
 }
@@ -129,18 +122,18 @@ func (s *Sistema) AgregarUsuario(id, nombre string) error {
 	}
 	c := s.copia()
 	for _, u := range c.Usuarios {
-		if u.ID == id {
-			return errors.New("el ID de usuario ya existe")
+		if u.id == id {
+			return ErrDuplicado
 		}
 	}
-	c.Usuarios = append(c.Usuarios, Usuario{ID: id, Nombre: nombre})
+	c.Usuarios = append(c.Usuarios, Usuario{id: id, nombre: nombre})
 	return s.guardar(c)
 }
 func (s *Sistema) Buscar(q string) []Titulo {
 	var out []Titulo
 	q = strings.ToLower(strings.TrimSpace(q))
 	for _, v := range s.datos.Titulos {
-		if v.Activo && (strings.Contains(strings.ToLower(v.Nombre), q) || strings.Contains(strings.ToLower(v.Genero), q)) {
+		if v.activo && (strings.Contains(strings.ToLower(v.nombre), q) || strings.Contains(strings.ToLower(v.genero), q)) {
 			out = append(out, v)
 		}
 	}
@@ -149,15 +142,15 @@ func (s *Sistema) Buscar(q string) []Titulo {
 
 // EditarTitulo actualiza los datos de un título existente sin cambiar su identidad.
 func (s *Sistema) EditarTitulo(t Titulo) error {
-	t.Nombre = strings.TrimSpace(t.Nombre)
-	t.Genero = strings.TrimSpace(t.Genero)
-	if t.Nombre == "" || t.Genero == "" || t.Anio < 1888 || t.Anio > 2100 || t.Duracion <= 0 {
+	t.nombre = strings.TrimSpace(t.nombre)
+	t.genero = strings.TrimSpace(t.genero)
+	if t.nombre == "" || t.genero == "" || t.anio < 1888 || t.anio > 2100 || t.duracion <= 0 {
 		return errors.New("datos del título inválidos")
 	}
 	c := s.copia()
 	for i, anterior := range c.Titulos {
-		if anterior.ID == t.ID {
-			t.Activo = anterior.Activo
+		if anterior.id == t.id {
+			t.activo = anterior.activo
 			c.Titulos[i] = t
 			return s.guardar(c)
 		}
@@ -167,8 +160,8 @@ func (s *Sistema) EditarTitulo(t Titulo) error {
 func (s *Sistema) Desactivar(id string) error {
 	c := s.copia()
 	for i, t := range c.Titulos {
-		if t.ID == id {
-			c.Titulos[i].Activo = false
+		if t.id == id {
+			c.Titulos[i].activo = false
 			return s.guardar(c)
 		}
 	}
@@ -178,7 +171,7 @@ func (s *Sistema) Favorito(usuario, titulo string, agregar bool) error {
 	c := s.copia()
 	ui := -1
 	for i, u := range c.Usuarios {
-		if u.ID == usuario {
+		if u.id == usuario {
 			ui = i
 			break
 		}
@@ -189,7 +182,7 @@ func (s *Sistema) Favorito(usuario, titulo string, agregar bool) error {
 	if agregar {
 		encontrado := false
 		for _, t := range c.Titulos {
-			if t.ID == titulo && t.Activo {
+			if t.id == titulo && t.activo {
 				encontrado = true
 			}
 		}
@@ -197,18 +190,18 @@ func (s *Sistema) Favorito(usuario, titulo string, agregar bool) error {
 			return errors.New("título activo no encontrado")
 		}
 	}
-	for i, id := range c.Usuarios[ui].Favoritos {
+	for i, id := range c.Usuarios[ui].favoritos {
 		if id == titulo {
 			if agregar {
-				return errors.New("el favorito ya existe")
+				return ErrDuplicado
 			}
-			c.Usuarios[ui].Favoritos = append(c.Usuarios[ui].Favoritos[:i], c.Usuarios[ui].Favoritos[i+1:]...)
+			c.Usuarios[ui].favoritos = append(c.Usuarios[ui].favoritos[:i], c.Usuarios[ui].favoritos[i+1:]...)
 			return s.guardar(c)
 		}
 	}
 	if !agregar {
 		return errors.New("favorito no encontrado")
 	}
-	c.Usuarios[ui].Favoritos = append(c.Usuarios[ui].Favoritos, titulo)
+	c.Usuarios[ui].favoritos = append(c.Usuarios[ui].favoritos, titulo)
 	return s.guardar(c)
 }

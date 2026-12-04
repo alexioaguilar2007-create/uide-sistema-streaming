@@ -21,7 +21,7 @@ func (m *memoria) Guardar(e Estado) error {
 func TestFlujoYValidaciones(t *testing.T) {
 	m := &memoria{}
 	s, _ := Nuevo(m)
-	titulo := Titulo{ID: "1", Nombre: "Viaje", Genero: "Aventura", Anio: 2020, Duracion: 90}
+	titulo := Titulo{id: "1", nombre: "Viaje", genero: "Aventura", anio: 2020, duracion: 90}
 	if e := s.AgregarTitulo(titulo); e != nil {
 		t.Fatal(e)
 	}
@@ -71,10 +71,10 @@ func TestEdicionYPersistencia(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := s.AgregarTitulo(Titulo{ID: "1", Nombre: "Original", Genero: "Drama", Anio: 2023, Duracion: 75}); err != nil {
+	if err := s.AgregarTitulo(Titulo{id: "1", nombre: "Original", genero: "Drama", anio: 2023, duracion: 75}); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.EditarTitulo(Titulo{ID: "1", Nombre: "Editado", Genero: "Drama", Anio: 2024, Duracion: 80}); err != nil {
+	if err := s.EditarTitulo(Titulo{id: "1", nombre: "Editado", genero: "Drama", anio: 2024, duracion: 80}); err != nil {
 		t.Fatal(err)
 	}
 	recargado, err := Nuevo(repo)
@@ -82,10 +82,26 @@ func TestEdicionYPersistencia(t *testing.T) {
 		t.Fatal(err)
 	}
 	hallados := recargado.Buscar("editado")
-	if len(hallados) != 1 || hallados[0].Anio != 2024 {
+	if len(hallados) != 1 || hallados[0].anio != 2024 {
 		t.Fatal("no se conservó la edición")
 	}
-	if err := recargado.EditarTitulo(Titulo{ID: "no-existe", Nombre: "X", Genero: "Drama", Anio: 2024, Duracion: 80}); err == nil {
+	if err := recargado.EditarTitulo(Titulo{id: "no-existe", nombre: "X", genero: "Drama", anio: 2024, duracion: 80}); err == nil {
 		t.Fatal("aceptó título inexistente")
+	}
+}
+
+func TestSetterConservaValor(t *testing.T) {
+	titulo, err := NuevoTitulo("1", "Viaje", "Drama", 2020, 90)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !errors.Is(titulo.SetDuracion(-1), ErrDatoInvalido) || titulo.GetDuracion() != 90 {
+		t.Fatal("setter no conservó el valor")
+	}
+}
+func TestIntegridadAlCargar(t *testing.T) {
+	m := &memoria{estado: Estado{Usuarios: []Usuario{{id: "u", nombre: "Ana", favoritos: []string{"inexistente"}}}}}
+	if _, err := Nuevo(m); !errors.Is(err, ErrDatoInvalido) {
+		t.Fatal("aceptó referencia inválida", err)
 	}
 }

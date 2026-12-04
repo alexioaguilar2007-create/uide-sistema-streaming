@@ -40,29 +40,35 @@ func main() {
 				fmt.Println("Sin resultados")
 			}
 			for _, t := range items {
-				fmt.Printf("%s | %s | %s | %d | %d min\n", t.ID, t.Nombre, t.Genero, t.Anio, t.Duracion)
+				fmt.Printf("%s | %s | %s | %d | %d min\n", t.GetID(), t.GetNombre(), t.GetGenero(), t.GetAnio(), t.GetDuracion())
 			}
 		case "3":
-			t := sistema.Titulo{ID: leer("ID: "), Nombre: leer("Nombre: "), Genero: leer("Género: ")}
+			id, nombre, genero := leer("ID: "), leer("Nombre: "), leer("Género: ")
 			a, err1 := strconv.Atoi(leer("Año: "))
 			d, err2 := strconv.Atoi(leer("Duración en minutos: "))
 			if err1 != nil || err2 != nil {
 				e = fmt.Errorf("año y duración deben ser números")
 			} else {
-				t.Anio = a
-				t.Duracion = d
-				e = s.AgregarTitulo(t)
+				t, err := sistema.NuevoTitulo(id, nombre, genero, a, d)
+				if err != nil {
+					e = err
+				} else {
+					e = s.AgregarTitulo(t)
+				}
 			}
 		case "9":
-			t := sistema.Titulo{ID: leer("ID existente: "), Nombre: leer("Nombre: "), Genero: leer("Género: ")}
+			id, nombre, genero := leer("ID existente: "), leer("Nombre: "), leer("Género: ")
 			a, err1 := strconv.Atoi(leer("Año: "))
 			d, err2 := strconv.Atoi(leer("Duración en minutos: "))
 			if err1 != nil || err2 != nil {
 				e = fmt.Errorf("año y duración deben ser números")
 			} else {
-				t.Anio = a
-				t.Duracion = d
-				e = s.EditarTitulo(t)
+				t, err := sistema.NuevoTitulo(id, nombre, genero, a, d)
+				if err != nil {
+					e = err
+				} else {
+					e = s.EditarTitulo(t)
+				}
 			}
 		case "4":
 			e = s.Desactivar(leer("ID del título: "))
@@ -72,7 +78,7 @@ func main() {
 			e = s.AgregarUsuario(id, nombre)
 		case "6":
 			for _, u := range s.Usuarios() {
-				fmt.Printf("%s | %s | favoritos: %v\n", u.ID, u.Nombre, u.Favoritos)
+				fmt.Printf("%s | %s | favoritos: %v\n", u.GetID(), u.GetNombre(), u.GetFavoritos())
 			}
 		case "7", "8":
 			u := leer("ID de usuario: ")
